@@ -1,0 +1,14 @@
+__pycache__/
+.venv/
+.DS_Store
+.env*
+models/
+recordings/
+exports/
+*.mp3
+*.m4a
+*.wav
+*.flac
+*.mov
+*.mp4
+*.gp5
