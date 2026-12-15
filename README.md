@@ -2,15 +2,34 @@
 
 面向 macOS 的本地贝斯扒谱工具。目标是让同一段录音生成四弦和五弦两版 TAB，能对着原曲慢放校正，再导出 Guitar Pro 5。
 
-## 现在可以试什么
+## V0.1 · 本地音频转 TAB（实验版）
 
-目前是纯 Python 指法原型。输入一串单音 MIDI 编号，终端会同时显示标准四弦 EADG 和五弦 BEADG 的文本谱。尚未实现音频识别、GP5 导出和 Mac 客户端。
+命令行原型可用。准备 Python 3.11 或 3.12 和 FFmpeg。Mac 已安装 Homebrew 时可按以下步骤试跑。
 
-使用 Python 3.10 或更新版本，无第三方依赖。在仓库目录运行
+```sh
+brew install python@3.12 ffmpeg
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python demo.py
+python transcribe.py exports/demo/phrase.wav --stem -o exports/solo
+python transcribe.py exports/demo/mix.wav -o exports/song
+python -m unittest -v
+```
+
+把 mix.wav 的路径换成自己的录音即可测试完整歌曲。普通模式使用 Demucs htdemucs，首次需联网下载约 80 MiB 权重，音频在本地处理。已有贝斯独轨可用 --stem 跳过分轨，仅需 NumPy 和 FFmpeg。每次使用新的输出目录，演示音频只需生成一次。
+
+- bass4.txt 和 bass5.txt 是两套指法。示例开头的 B0 在四弦版会提示超出音域。
+- notes.json 保存 MIDI 编号及以秒计的 start、end。普通模式还保留 htdemucs 子目录中的贝斯与伴奏。
+- 识别采用归一化自相关，按 10 毫秒步长检测稳定单音，过滤短于 70 毫秒的片段。连奏同音、快速音符、弱音和滑音可能合并或漏检。TAB 暂无节奏排版。
+- 当前在 Linux CPU 上验证了合成样本。M2 性能、真实歌曲准确率、GP5 导出和图形客户端仍待验证。模型权重未随仓库分发。
+
+## 单独试用指法算法
+
+输入一串单音 MIDI 编号，终端会同时显示标准四弦 EADG 和五弦 BEADG 的文本谱。此命令不需要第三方依赖。
 
 ```sh
 python3 basslab.py 23 28 31 33 35 38
-python3 -m unittest -v
 ```
 
 这组练习从 B0 开始。五弦版的结果如下。
