@@ -12,3 +12,4 @@ exports/
 *.mov
 *.mp4
 *.gp5
+build/
