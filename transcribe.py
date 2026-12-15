@@ -74,7 +74,7 @@ def analyze(source, output, stem, bpm=None):
         score = tab(notes, strings)
         (output / f"bass{strings}.txt").write_text(score + "\n", encoding="utf8")
     report = export(events, output, bpm)
-    print(f"BPM {report['bpm']}，同格合并 {report['merged']} 个音")
+    print(f"BPM {report['bpm']}, merged {report['merged']}")
     return events
 
 

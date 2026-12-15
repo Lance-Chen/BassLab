@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BassLab · 贝斯练习室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f4ed;color:#192e2b;font:15px/1.55 system-ui,sans-serif}
+header,main{max-width:1150px;margin:auto;padding:24px}header,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}strong{font-size:25px;letter-spacing:-1px}strong i{background:#cfef70;padding:3px 10px;border-radius:10px;margin-right:8px}
+main{display:grid;grid-template-columns:260px 1fr;gap:23px;padding-top:0}
+article,aside,section{min-width:0}aside,section{background:white;border:1px solid #dde2da;padding:22px;border-radius:20px;margin-bottom:18px}
+aside{align-self:start}h1,h2,h3{margin:0 0 12px;overflow-wrap:anywhere}h3{font-size:16px}
+small,summary{color:#60746c}button,a,input,select{border-radius:9px;padding:9px 13px;font:inherit;color:inherit;border:1px solid #dce2dc;background:white;max-width:100%}
+button,a,summary,select{cursor:pointer}a{text-decoration:none}button:hover,a:hover,.chosen{background:#deefdc}button:disabled{opacity:.55}
+.primary{background:#d6f685;color:#142d28;border:0;font-weight:650}
+#intro{background:#123c36;color:white;padding:27px;position:relative;overflow:hidden}
+#intro small,#intro summary{color:#c1dcd3}#intro h1{font-size:30px}
+#intro input,#intro button{color:#163c35}#intro .row{margin-top:15px}
+#intro:before{content:'';position:absolute;right:-65px;top:-160px;width:330px;height:330px;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 9px,#b2d89633 10px 11px);pointer-events:none}
+#list button{width:100%;text-align:left;margin-top:8px;overflow-wrap:anywhere}
+#list small{display:block}#status{overflow-wrap:anywhere}input[type=search]{width:100%}
+audio{width:100%;margin:18px 0}#sheet{overflow:auto;max-height:430px;padding:8px 0}
+.bar{position:relative;margin:20px 8px 36px;background:repeating-linear-gradient(#abbcb4 0 1px,transparent 1px 26px);border-right:1px solid #70887c;border-left:1px solid #70887c}
+.bar b,.bar button{font:bold 15px monospace;position:absolute;transform:translate(-50%,-50%);padding:2px 4px;background:white;border:0;border-radius:4px}
+.bar b{color:#638274;left:0}.bar button:hover,.bar .playing{background:#cdf46e;outline:2px solid #50764a}.warning{color:#ac4b27}
+#practice .row{margin:10px 0}details{margin-top:16px}#bpm{width:95px}#url{flex:1;min-width:145px}
+@media(max-width:760px){main{grid-template-columns:100%;padding:12px}aside{order:2}section{padding:15px}}
+</style>
+<header><strong><i>≋</i>BassLab</strong><small>●　本地练习室　 /　 V0.7</small></header>
+<main>
+<aside><h3>我的曲库</h3><input type="search" id="query" placeholder="搜索已导入歌曲"><div id="list"></div>
+<details><summary>在线找歌</summary><p>按上方关键词在外站查找版本，复制获准下载的链接后导入。</p><div class="row"><a id="yt" target="_blank" rel="noreferrer">YouTube</a><a id="bi" target="_blank" rel="noreferrer">B 站</a></div></details></aside>
+<article>
+<section id="intro">
+<h1>今天想弹哪首歌？</h1>
+<small>拖入音频，生成四弦和五弦谱。最多 200 MB · 20 分钟</small>
+<div class="row"><input type="file" id="file" accept="audio/*,video/*" hidden><button class="primary" id="pick">＋ 选择音频</button><button id="demo">体验示例</button><button id="rec">开始录音</button></div>
+<div class="row"><label><input type="checkbox" id="stem"> 已是贝斯独轨</label><label>BPM <input type="number" id="bpm" placeholder="自动" min="30" max="300"></label></div>
+<details><summary>从链接导入</summary><div class="row"><input id="url" placeholder="YouTube / B站视频或音频直链"><button id="importBtn">导入</button></div><small>请仅使用有权下载和分析的内容。直链需允许跨域访问。</small></details>
+</section>
+<p id="status" role="status">选择文件即开始处理。首次分轨需要联网下载模型。</p>
+<section id="practice" hidden>
+<h2 id="title"></h2>
+<div class="row"><select id="track" aria-label="音轨"></select><select id="speed" aria-label="播放速度"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option></select>倍速
+<button id="a">设 A</button><button id="b">设 B</button><button id="clear">清除循环</button><small id="loop"></small></div>
+<audio controls id="player" preload="metadata"></audio>
+<div class="row"><select id="strings" aria-label="弦数"><option value="4">四弦 EADG</option><option value="5">五弦 BEADG</option></select>
+<a id="gp" class="primary" download>下载 GP5 ↓</a><a id="txt" download>文本谱 ↓</a><small id="tempo"></small></div>
+<small>点击品位跳转 · 每行按音符顺序排列 · × 表示超出音域</small>
+<div id="sheet"></div>
+</section>
+</article></main>
+<script>
+const $=id=>document.getElementById(id), msg=s=>$('status').textContent=s
+const player=$('player'), sheet=$('sheet')
+let jobs=[], selected='', loaded='', data, base, A=null,B=null,highlight
+async function api(path,opts){
+ const response=await fetch(path,opts), result=await response.json()
+ if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'请检查文件与速度设置')
+ return result
+}
+function search(){
+ const q=$('query').value.trim().toLowerCase()
+ $('yt').href='https://www.youtube.com/results?search_query='+encodeURIComponent(q)
+ $('bi').href='https://search.bilibili.com/all?keyword='+encodeURIComponent(q)
+ $('list').replaceChildren()
+ for(const j of jobs.filter(j=>j.name.toLowerCase().includes(q))){
+  const btn=document.createElement('button'), text=document.createElement('small')
+  btn.textContent=j.name;text.textContent=j.status;btn.append(text)
+  btn.classList.toggle('chosen',selected===j.id)
+  btn.onclick=()=>choose(j.id);$('list').append(btn)
+ }
+}
+$('query').oninput=search
+function choose(key){
+ selected=key;loaded='';player.pause();$('practice').hidden=true;reset();refresh()
+}
+async function refresh(){
+ try{
+  jobs=await api('/jobs');search()
+  const j=jobs.find(x=>x.id===selected)
+  if(!j||loaded===selected)return
+  msg(j.name+' · '+j.status)
+  if(j.status!=='完成')return
+  const path='/files/'+j.id+'/', result=await api(path+'done.json')
+  if(selected!==j.id)return
+  loaded=j.id;data=result;base=path
+  $('title').textContent=j.name;$('tempo').textContent=data.bpm+' BPM · 4/4'
+  $('track').replaceChildren(new Option('原曲','original'))
+  if(!data.stem)$('track').append(new Option('贝斯独奏','bass'),new Option('去贝斯伴奏','no_bass'))
+  $('practice').hidden=false;audio(0,false);draw()
+ }catch(e){msg(e.message)}
+}
+refresh();setInterval(()=>{if(jobs.some(j=>['排队中','转换音频','正在获取视频音频','正在分离贝斯并识别音符'].includes(j.status)))refresh()},1500)
+async function submit(kind,value){
+ try{
+  if(!$('bpm').reportValidity())return
+  const form=new FormData()
+  form.append(kind,value);form.append('stem',$('stem').checked)
+  if($('bpm').value)form.append('bpm',$('bpm').value)
+  msg('正在导入…')
+  choose(await api('/jobs',{method:'POST',headers:{'X-BassLab':'1'},body:form}))
+ }catch(e){msg(e.message)}
+}
+$('demo').onclick=()=>submit('demo','true')
+$('pick').onclick=()=>$('file').click()
+$('file').onchange=e=>{if(e.target.files.length)submit('file',e.target.files[0]);e.target.value=''}
+document.ondragover=e=>e.preventDefault()
+document.ondrop=e=>{e.preventDefault();if(e.dataTransfer.files.length)submit('file',e.dataTransfer.files[0])}
+$('importBtn').onclick=async()=>{
+ try{
+  const u=new URL($('url').value)
+  if(u.protocol!=='https:')throw Error('请输入 HTTPS 地址')
+  if(/(^|\.)(youtube\.com|youtu\.be|bilibili\.com)$/.test(u.hostname))return submit('url',u.href)
+  msg('正在读取音频直链…')
+  const r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'})
+  if(!r.ok||Number(r.headers.get('content-length'))>209715200)throw Error('音频过大或地址不可用')
+  submit('file',new File([await r.blob()],u.pathname.split('/').pop()||'audio'))
+ }catch(e){msg('导入失败，请检查地址和跨域权限。'+e.message)}
+}
+let recorder
+$('rec').onclick=async()=>{
+ if(recorder?.state==='recording'){recorder.stop();return}
+ let stream
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({audio:true})
+  recorder=new MediaRecorder(stream)
+  recorder.ondataavailable=e=>submit('file',new File([e.data],'录音-'+Date.now()+'.webm'))
+  recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());$('rec').textContent='开始录音'}
+  recorder.start();$('rec').textContent='● 停止并扒谱'
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());msg('请允许浏览器访问麦克风或声卡。')}
+}
+function audio(t,play){
+ player.onloadedmetadata=()=>{player.currentTime=t;player.playbackRate=+$('speed').value;if(play)player.play()}
+ player.src=base+$('track').value+'.wav'
+}
+$('track').onchange=()=>audio(player.currentTime,!player.paused)
+$('speed').onchange=()=>player.playbackRate=+$('speed').value
+function reset(){A=B=null;$('loop').textContent=''}
+$('clear').onclick=reset
+$('a').onclick=()=>{reset();A=player.currentTime;$('loop').textContent='A '+A.toFixed(2)}
+$('b').onclick=()=>{
+ if(A===null||player.currentTime<=A+.1)return msg('先设 A，再将进度移到 A 之后设置 B')
+ B=player.currentTime;$('loop').textContent=A.toFixed(2)+' – '+B.toFixed(2)+' s';player.currentTime=A
+}
+function draw(){
+ const n=+$('strings').value
+ for(const id of ['gp','txt'])$(id).href=base+'bass'+n+(id==='gp'?'.gp5':'.txt')
+ sheet.replaceChildren();highlight=null
+ const count=Math.max(6,Math.floor(sheet.clientWidth/40))
+ let row
+ data.events.forEach((e,i)=>{
+  if(i%count===0){
+   row=document.createElement('div');row.className='bar';row.style.height=(n-1)*26+1+'px'
+   Array.from('GDAEB'.slice(0,n)).forEach((s,j)=>{
+    const label=document.createElement('b');label.textContent=s;label.style.top=j*26+'px';row.append(label)
+   });sheet.append(row)
+  }
+  const note=document.createElement('button')
+  note.textContent=e[n]?e[n][1]:'×';if(!e[n])note.className='warning'
+  note.style.top=(e[n]?.[0]??n-1)*26+'px';note.style.left=(i%count+1)*100/(count+1)+'%'
+  note.title=e.start+' s · MIDI '+e.midi;note.onclick=()=>player.currentTime=e.start
+  row.append(note);e.node=note
+ })
+}
+$('strings').onchange=draw
+window.onresize=()=>{if(loaded)draw()}
+function tick(){
+ if(loaded){
+  if(B!==null&&player.currentTime>=B)player.currentTime=A
+  const current=data.events.find(e=>e.start<=player.currentTime&&e.end>player.currentTime)?.node
+  if(highlight!==current){
+   highlight?.classList.remove('playing');highlight=current
+   if(current){current.classList.add('playing');sheet.scrollTop=Math.max(0,current.parentElement.offsetTop-sheet.offsetTop-50)}
+  }
+ }
+ requestAnimationFrame(tick)
+}
+tick()
+</script></html>

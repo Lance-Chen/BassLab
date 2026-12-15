@@ -45,7 +45,7 @@ def run(folder, stem, bpm, url, demo):
         if url:
             active[key] = "正在获取视频音频"
             subprocess.run([sys.executable, "-m", "yt_dlp", "--ignore-config",
-                            "--no-playlist", "--max-filesize", "200M", "-f", "bestaudio/best",
+                            "--no-playlist", "--no-part", "--max-filesize", "200M", "-f", "bestaudio/best",
                             "-o", str(src), url], check=True, timeout=300)
         active[key] = "转换音频" if stem else "正在分离贝斯并识别音符"
         wav = folder / "original.wav"
@@ -125,4 +125,4 @@ def download(key: str, name: str):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=int(os.getenv("BASSLAB_PORT", "8000")))

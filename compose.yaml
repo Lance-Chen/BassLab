@@ -1,0 +1,9 @@
+services:
+  basslab:
+    build: .
+    ports:
+      - "127.0.0.1:${BASSLAB_PORT:-8000}:8000"
+    volumes:
+      - bassdata:/data
+volumes:
+  bassdata:

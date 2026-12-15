@@ -22,7 +22,7 @@ class AudioTests(unittest.TestCase):
             for i, e in enumerate(events):
                 self.assertAlmostEqual(e["start"], i/2, delta=0.07)
                 self.assertAlmostEqual(e["end"], i/2+0.4, delta=0.07)
-            self.assertIn("超出音域", (output / "bass4.txt").read_text())
-            self.assertIn("B|-0", (output / "bass5.txt").read_text())
+            self.assertIn("超出音域", (output / "bass4.txt").read_text(encoding="utf8"))
+            self.assertIn("B|-0", (output / "bass5.txt").read_text(encoding="utf8"))
             with self.assertRaises(FileExistsError):
                 analyze(audio, output, True)

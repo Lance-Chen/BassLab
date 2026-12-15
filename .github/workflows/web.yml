@@ -21,3 +21,9 @@ jobs:
           shutil.copy2(imageio_ffmpeg.get_ffmpeg_exe(), 'ffmpeg.exe' if os.name=='nt' else 'ffmpeg')
           with open(os.environ['GITHUB_PATH'],'a') as f: print(os.getcwd(),file=f)
       - run: python -m unittest -v
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose build
+      - run: docker compose run --rm basslab python -m unittest
