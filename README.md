@@ -1,6 +1,56 @@
-# BassLab
+# BassLab · V0.7
 
-面向 macOS 的本地贝斯扒谱工具。目标是让同一段录音生成四弦和五弦两版 TAB，能对着原曲慢放校正，再导出 Guitar Pro 5。
+在 Windows 或 Linux 上用浏览器扒贝斯谱。导入音频，试听原曲、贝斯或伴奏，切换四弦与五弦指法，下载可编辑的 Guitar Pro 5 文件。默认只监听本机，无账号、无付费 API。Web 版采用 FastAPI、原生 HTML 和 JavaScript，无需安装 Node.js。
+
+## 快速启动
+
+[下载源码 ZIP](https://github.com/Lance-Chen/BassLab/archive/refs/heads/main.zip) 并解压，或运行 `git clone https://github.com/Lance-Chen/BassLab.git`。在项目目录中选择下面任意一种方式，看到 Uvicorn 启动提示后访问 **http://127.0.0.1:8000**，点击「体验示例」即可验证安装，无需下载分轨模型。
+
+### Windows 10 / 11 x64
+
+安装 Python 3.12（含 py 启动器）和 FFmpeg，或在 PowerShell 运行
+
+```powershell
+winget install -e --id Python.Python.3.12
+winget install -e --id Gyan.FFmpeg
+```
+
+重新打开终端，检查 `py -3.12 --version` 和 `ffmpeg -version`。双击解压目录中的 **start.cmd**，或运行 `.\start.cmd`。保持终端开启。
+
+### Linux x86_64
+
+推荐 Ubuntu 24.04 或 Debian 12，使用 Python 3.11 / 3.12。
+
+```sh
+sudo apt update
+sudo apt install -y python3 python3-venv ffmpeg libsndfile1
+sh start.sh
+```
+
+两种脚本首次都在 .web 中安装 CPU 版 PyTorch 和应用依赖。预留数 GB 磁盘，首次分析完整歌曲会额外下载约 80 MiB 的 htdemucs 权重。终端按 Ctrl+C 停止。端口冲突时，先在 PowerShell 设置 `$env:BASSLAB_PORT=8765` 或在 Linux 设置 `export BASSLAB_PORT=8765`，启动后访问对应端口。
+
+### Docker Compose
+
+需要 Docker Desktop（Linux 容器）或 Docker Engine 和 Compose v2。
+
+```sh
+docker compose up --build -d
+docker compose logs -f
+# 停止服务并保留数据
+docker compose down
+```
+
+端口配置同上。曲库和模型保存在 bassdata 命名卷内。请勿使用 down -v，除非确实要删除全部数据。原生部署的曲库在 library/。更新前请先停服务并备份曲库；替换源码后重新运行脚本，或重新执行 Compose 构建。独立 Linux 主机可用 SSH 转发 `ssh -N -L 8000:127.0.0.1:8000 user@host` 后在本机浏览器访问。服务无身份验证，请勿直接暴露到公网。
+
+## 练习流程
+
+1. 拖入 MP3、WAV、FLAC、M4A、WebM 等文件，选择后立即提交。若已有分离好的贝斯，请提前勾选「已是贝斯独轨」。上传上限 200 MB，音频时长上限 20 分钟。
+2. 也可通过浏览器麦克风或声卡录音，点击停止后分析。需要 localhost 或 HTTPS 及录音权限。系统内部声音取决于所选输入设备。
+3. 在曲库搜索框输入歌名，展开「在线找歌」查询 YouTube 视频。点击结果只填入链接。支持标准 YouTube watch、youtu.be、B站 BV/av 页面与允许跨域读取的 HTTPS 音频直链。搜索或链接导入会联网，受站点策略、地区、JS 运行时与 yt-dlp 版本影响。仅处理获准使用的内容，失败时请导入本地文件。
+4. 点击品位跳转，切换音轨和倍速。先设 A 再设 B 即可循环。图形 TAB 按音符顺序排布，按原始时间高亮，× 表示超出音域。精确节奏请查看量化后的 GP5。两版指法同时生成。
+5. 历史任务按时间排列，刷新后点击曲名重新打开。后台串行处理，关闭浏览器不影响服务中的任务。中断服务后未完成的任务需要重新提交。每次分析保留原曲 WAV 和生成文件，混音还会保留分轨，请留意磁盘占用。
+
+Web 测试需安装 web.txt，执行 `python -m unittest`。命令行和 Mac 版只装 requirements.txt 时可执行 `python -m unittest test_audio test_rhythm test_basslab`。
 
 ## V0.3 · Mac 桌面预览版
 
@@ -39,7 +89,7 @@ python -m pip install -r requirements.txt
 python demo.py
 python transcribe.py exports/demo/phrase.wav --stem -o exports/solo
 python transcribe.py exports/demo/mix.wav -o exports/song
-python -m unittest -v
+python -m unittest test_audio test_rhythm test_basslab
 ```
 
 把 mix.wav 的路径换成自己的录音即可测试完整歌曲。普通模式使用 Demucs htdemucs，首次需联网下载约 80 MiB 权重，音频在本地处理。已有贝斯独轨可用 --stem 跳过分轨，仅需 NumPy、PyGuitarPro 和 FFmpeg。每次使用新的输出目录，演示音频只需生成一次。
@@ -73,8 +123,7 @@ B|-0----------------------|
 
 1. **音频到谱**。先用带独立贝斯轨和参考 MIDI 的开放音频验证音高与起音，再比较 Demucs 分轨后 pYIN 和 Basic Pitch 的效果。单独统计低 B 弦的漏音和八度错误。
 2. **节奏与导出**。保留原始时间，后续增加第一拍校准、变速和三连音。
-3. **Mac 练习界面**。计划使用 SwiftUI 和本地分析引擎。在 M2 上验证内存与耗时。支持文件导入、经许可的应用录音、原曲与贝斯独听、变速循环和手动改谱。
-4. **曲目查找**。支持按歌名区分录音版本，接入获准下载的音视频链接。只有曲目信息时提示导入本地文件。
+3. **练习界面**。增加手动改谱、跨弦调整与练习段落标记。
 
 ## 参与开发
 
