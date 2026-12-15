@@ -3,3 +3,4 @@ torch==2.6.0
 torchaudio==2.6.0
 demucs==4.0.1
 soundfile>=0.12
+PyGuitarPro==0.11

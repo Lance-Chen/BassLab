@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from basslab import tab
+from rhythm import export
 
 RATE = 8000
 HOP = 80
@@ -55,7 +56,7 @@ def detect(audio):
     return events
 
 
-def analyze(source, output, stem):
+def analyze(source, output, stem, bpm=None):
     source = source.resolve(strict=True)
     output.mkdir(parents=True, exist_ok=False)
     if not stem:
@@ -72,6 +73,8 @@ def analyze(source, output, stem):
     for strings in (4, 5):
         score = tab(notes, strings)
         (output / f"bass{strings}.txt").write_text(score + "\n", encoding="utf8")
+    report = export(events, output, bpm)
+    print(f"BPM {report['bpm']}，同格合并 {report['merged']} 个音")
     return events
 
 
@@ -80,9 +83,10 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("-o", type=Path, required=True, help="新建输出目录")
     parser.add_argument("--stem", action="store_true", help="输入已是独立贝斯轨")
+    parser.add_argument("--bpm", type=int, help="手动速度 30–300")
     args = parser.parse_args()
     try:
-        events = analyze(args.source, args.o, args.stem)
+        events = analyze(args.source, args.o, args.stem, args.bpm)
     except (OSError, subprocess.CalledProcessError, ValueError) as error:
         parser.exit(1, f"分析失败，请检查输入、依赖和输出目录（必须不存在）。{error}\n")
     print(f"{len(events)} 个音符，结果保存在 {args.o}")
