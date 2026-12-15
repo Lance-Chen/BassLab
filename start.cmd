@@ -22,9 +22,14 @@ fc /b requirements.txt .web\requirements.txt >nul 2>&1 && goto run
 copy /y web.txt .web\
 copy /y requirements.txt .web\
 :run
+if /i "%~1"=="setup" goto prepare
+if defined BASSLAB_CI goto prepare
+goto launch
+:prepare
 "%PY%" prepare.py || (pause & exit /b 1)
 if /i "%~1"=="setup" exit /b 0
 if defined BASSLAB_CI goto test
+:launch
 "%PY%" server.py
 pause
 exit /b 0

@@ -1,4 +1,5 @@
 """Populate the exact Torch Hub cache Demucs uses before serving requests."""
+
 import hashlib
 import os
 from pathlib import Path
@@ -31,7 +32,9 @@ def fetch(url, part):
     with urlopen(Request(url, headers={"Range": f"bytes={offset}-"}), timeout=30) as r:
         if r.status == 200:
             offset = 0
-        elif r.status != 206 or not r.headers.get("Content-Range", "").startswith(f"bytes {offset}-"):
+        elif r.status != 206 or not r.headers.get("Content-Range", "").startswith(
+            f"bytes {offset}-"
+        ):
             raise ValueError("Invalid byte range")
         last = start = time.monotonic()
         received = offset
@@ -42,9 +45,12 @@ def fetch(url, part):
                     raise ValueError("Invalid model size")
                 target.write(chunk)
                 now = time.monotonic()
-                if now-last >= 1:
-                    speed = (received-offset)/(now-start)
-                    print(f"{received/SIZE:.1%}  {speed/1024:.0f} KiB/s  ETA {(SIZE-received)/speed:.0f}s", flush=True)
+                if now - last >= 1:
+                    speed = (received - offset) / (now - start)
+                    print(
+                        f"{received / SIZE:.1%}  {speed / 1024:.0f} KiB/s  ETA {(SIZE - received) / speed:.0f}s",
+                        flush=True,
+                    )
                     last = now
 
 
@@ -53,14 +59,16 @@ def ensure(target):
         return
     target.parent.mkdir(parents=True, exist_ok=True)
     part = target.with_suffix(".th.part")
-    for local in [Path("models")/NAME, Path(NAME), part]:
+    for local in [Path("models") / NAME, Path(NAME), part]:
         if valid(local):
             if local != part:
                 shutil.copyfile(local, part)
             part.replace(target)
             return
     if not os.getenv("BASSLAB_OFFLINE"):
-        for url in dict.fromkeys([os.getenv("BASSLAB_MODEL_URL") or OFFICIAL, MIRROR, OFFICIAL]):
+        for url in dict.fromkeys(
+            [os.getenv("BASSLAB_MODEL_URL") or OFFICIAL, MIRROR, OFFICIAL]
+        ):
             if not url.startswith("https://"):
                 continue
             try:
@@ -73,7 +81,9 @@ def ensure(target):
                     part.unlink()
             except (OSError, ValueError) as error:
                 print(error, flush=True)
-    raise RuntimeError(f"Model unavailable. Place verified {NAME} in models/ and restart.")
+    raise RuntimeError(
+        f"Model unavailable. Place verified {NAME} in models/ and restart."
+    )
 
 
 def prepare():
@@ -81,11 +91,16 @@ def prepare():
     subprocess.run(["ffmpeg", "-version"], check=True, stdout=subprocess.DEVNULL)
     print("[2/3] Torch + Demucs | checking SHA-256", flush=True)
     import torch
-    import torchaudio
+    import torchaudio  # noqa: F401 - load native libraries during preflight
     from demucs.pretrained import get_model
-    ensure(Path(torch.hub.get_dir())/"checkpoints"/NAME)
+
+    ensure(Path(torch.hub.get_dir()) / "checkpoints" / NAME)
     get_model("htdemucs")
-    print("[3/3] Model loaded OK. Deno:", shutil.which("deno") or "optional, missing (YouTube may be limited)", flush=True)
+    print(
+        "[3/3] Model loaded OK. Deno:",
+        shutil.which("deno") or "optional, missing (YouTube may be limited)",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

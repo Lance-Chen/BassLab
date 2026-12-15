@@ -6,4 +6,4 @@ RUN --mount=type=secret,id=ca if [ -f /run/secrets/ca ]; then export PIP_CERT=/r
 COPY vendor vendor
 COPY *.py index.html ./
 ENV TORCH_HOME=/data/models BASSLAB_DATA=/data/library
-CMD ["python","-m","uvicorn","server:app","--host","0.0.0.0","--port","8000"]
+CMD ["sh","-ec","python prepare.py && exec python -m uvicorn server:app --host 0.0.0.0 --port 8000 --no-access-log"]

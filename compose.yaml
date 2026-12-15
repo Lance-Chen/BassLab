@@ -1,9 +1,11 @@
 services:
   basslab:
     build: .
-    command: ["sh", "-ec", "python prepare.py && exec python -m uvicorn server:app --host 0.0.0.0 --port 8000 --no-access-log"]
     ports:
       - "127.0.0.1:${BASSLAB_PORT:-8000}:8000"
+    environment:
+      BASSLAB_MODEL_URL: ${BASSLAB_MODEL_URL:-}
+      BASSLAB_OFFLINE: ${BASSLAB_OFFLINE:-}
     volumes:
       - bassdata:/data
       - ./models:/app/models:ro
