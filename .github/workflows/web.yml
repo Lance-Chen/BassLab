@@ -1,0 +1,23 @@
+name: Web
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install numpy PyGuitarPro==0.11 fastapi uvicorn python-multipart "httpx<0.29" imageio-ffmpeg
+      - shell: python
+        run: |
+          import imageio_ffmpeg, shutil, os
+          shutil.copy2(imageio_ffmpeg.get_ffmpeg_exe(), 'ffmpeg.exe' if os.name=='nt' else 'ffmpeg')
+          with open(os.environ['GITHUB_PATH'],'a') as f: print(os.getcwd(),file=f)
+      - run: python -m unittest -v

@@ -13,3 +13,6 @@ exports/
 *.mp4
 *.gp5
 build/
+
+.web/
+library/
