@@ -123,6 +123,21 @@ def download(key: str, name: str):
     return FileResponse(path)
 
 
+@app.post("/search")
+def search(q: str = Form(min_length=1, max_length=120)):
+    """Only request flat video metadata, never download on search."""
+    try:
+        raw = subprocess.check_output(
+            [sys.executable, "-m", "yt_dlp", "--ignore-config", "--flat-playlist",
+             "--dump-json", "--socket-timeout", "8", "--retries", "1", "ytsearch5:"+q],
+            timeout=25, encoding="utf8", env={**os.environ, "PYTHONIOENCODING": "utf8"})
+        entries = [json.loads(line) for line in raw.splitlines()]
+        return [dict(name=e.get("title"), url="https://youtu.be/"+e["id"])
+                for e in entries if re.fullmatch(r"[\w-]{11}", e.get("id") or "")]
+    except (subprocess.SubprocessError, ValueError):
+        raise HTTPException(502, "在线搜索暂不可用，可打开外站搜索或直接导入文件")
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=int(os.getenv("BASSLAB_PORT", "8000")))

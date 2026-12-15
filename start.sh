@@ -8,4 +8,5 @@ if ! cmp -s web.txt .web/web.txt || ! cmp -s requirements.txt .web/requirements.
   .web/bin/python -m pip install -r web.txt
   cp web.txt requirements.txt .web/
 fi
+if [ -n "${BASSLAB_CI:-}" ]; then exec .web/bin/python -m unittest -v; fi
 exec .web/bin/python server.py

@@ -29,14 +29,14 @@ audio{width:100%;margin:18px 0}#sheet{overflow:auto;max-height:430px;padding:8px
 <header><strong><i>≋</i>BassLab</strong><small>●　本地练习室　 /　 V0.7</small></header>
 <main>
 <aside><h3>我的曲库</h3><input type="search" id="query" placeholder="搜索已导入歌曲"><div id="list"></div>
-<details><summary>在线找歌</summary><p>按上方关键词在外站查找版本，复制获准下载的链接后导入。</p><div class="row"><a id="yt" target="_blank" rel="noreferrer">YouTube</a><a id="bi" target="_blank" rel="noreferrer">B 站</a></div></details></aside>
+<details><summary>在线找歌</summary><p>使用上方关键词检索 YouTube，点击结果填入链接，确认下载权限后导入。</p><button id="find">搜索视频</button><div id="matches"></div><p>或在外站查找</p><div class="row"><a id="yt" target="_blank" rel="noreferrer">YouTube</a><a id="bi" target="_blank" rel="noreferrer">B 站</a></div></details></aside>
 <article>
 <section id="intro">
 <h1>今天想弹哪首歌？</h1>
 <small>拖入音频，生成四弦和五弦谱。最多 200 MB · 20 分钟</small>
 <div class="row"><input type="file" id="file" accept="audio/*,video/*" hidden><button class="primary" id="pick">＋ 选择音频</button><button id="demo">体验示例</button><button id="rec">开始录音</button></div>
 <div class="row"><label><input type="checkbox" id="stem"> 已是贝斯独轨</label><label>BPM <input type="number" id="bpm" placeholder="自动" min="30" max="300"></label></div>
-<details><summary>从链接导入</summary><div class="row"><input id="url" placeholder="YouTube / B站视频或音频直链"><button id="importBtn">导入</button></div><small>请仅使用有权下载和分析的内容。直链需允许跨域访问。</small></details>
+<details id="links"><summary>从链接导入</summary><div class="row"><input id="url" placeholder="YouTube / B站视频或音频直链"><button id="importBtn">导入</button></div><small>请仅使用有权下载和分析的内容。直链需允许跨域访问。</small></details>
 </section>
 <p id="status" role="status">选择文件即开始处理。首次分轨需要联网下载模型。</p>
 <section id="practice" hidden>
@@ -72,6 +72,21 @@ function search(){
  }
 }
 $('query').oninput=search
+$('find').onclick=async()=>{
+ const q=$('query').value.trim(), box=$('matches')
+ if(!q){box.textContent='请先输入歌名';return}
+ box.textContent='正在检索…'
+ try{
+  const hits=await api('/search',{method:'POST',headers:{'X-BassLab':'1'},body:new URLSearchParams({q})})
+  box.textContent=hits.length?'':'没有找到结果'
+  for(const hit of hits){
+   const button=document.createElement('button')
+   button.textContent=hit.name
+   button.onclick=()=>{$('links').open=true;$('url').value=hit.url;$('url').focus()}
+   box.append(button)
+  }
+ }catch(e){box.textContent=e.message}
+}
 function choose(key){
  selected=key;loaded='';player.pause();$('practice').hidden=true;reset();refresh()
 }
