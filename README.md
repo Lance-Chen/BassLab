@@ -2,6 +2,25 @@
 
 面向 macOS 的本地贝斯扒谱工具。目标是让同一段录音生成四弦和五弦两版 TAB，能对着原曲慢放校正，再导出 Guitar Pro 5。
 
+## V0.3 · Mac 桌面预览版
+
+需要 macOS 13 或更新版本、Xcode 命令行工具（含 Swift 5.9 或更新版本）与 Homebrew。首次使用请在终端执行
+
+```sh
+brew install python@3.12 ffmpeg
+git clone https://github.com/Lance-Chen/BassLab.git
+cd BassLab
+bash BassLab.command
+```
+
+已有仓库可在项目根目录直接运行最后一行。启动脚本会在项目内创建 Python 环境、安装依赖、编译并打开应用。之后可双击 build/BassLab.app。它依赖旁边的项目文件，请保留目录结构，更新代码后重新执行启动脚本。
+
+1. 拖入歌曲或选择文件。只有已分离的贝斯录音才勾选「已是贝斯独轨」。
+2. 点击「生成两版谱」。自动测速有偏差时，关闭自动测速并指定 BPM 后重新生成。
+3. 切换四弦和五弦查看文本指法。使用「打开 GP5」调用默认软件，或在 Finder 查看文件。每次结果单独保存在 ~/Music/BassLab 下。
+
+快速试跑可在项目目录执行 `.venv/bin/python demo.py`，把 exports/demo/phrase.wav 作为贝斯独轨导入。首次运行脚本会下载依赖，首次完整歌曲分轨还会下载模型。
+
 ## V0.2 · 本地音频转 GP5 和 TAB（实验版）
 
 下载原创练习谱 · [四弦 GP5](examples/bass4.gp5) · [五弦 GP5](examples/bass5.gp5)
