@@ -16,3 +16,8 @@ build/
 
 .web/
 library/
+
+wheels/
+*.th
+*.th.part
+*.exe

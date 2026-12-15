@@ -1,6 +1,11 @@
 @echo off
 set "PYTHONUTF8=1"
 cd /d "%~dp0"
+set "PATH=%CD%;%PATH%"
+if defined BASSLAB_OFFLINE (
+  set "PIP_NO_INDEX=1"
+  set "PIP_FIND_LINKS=wheels"
+)
 where ffmpeg >nul || (echo Install FFmpeg and reopen terminal & pause & exit /b 1)
 if not exist .web\Scripts\python.exe (
   if defined BASSLAB_CI (
@@ -13,11 +18,12 @@ set "PY=.web\Scripts\python.exe"
 fc /b web.txt .web\web.txt >nul 2>&1 || goto install
 fc /b requirements.txt .web\requirements.txt >nul 2>&1 && goto run
 :install
-"%PY%" -m pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu || (pause & exit /b 1)
 "%PY%" -m pip install -r web.txt || (pause & exit /b 1)
 copy /y web.txt .web\
 copy /y requirements.txt .web\
 :run
+"%PY%" prepare.py || (pause & exit /b 1)
+if /i "%~1"=="setup" exit /b 0
 if defined BASSLAB_CI goto test
 "%PY%" server.py
 pause

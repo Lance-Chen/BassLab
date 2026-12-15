@@ -12,5 +12,6 @@ if ! cmp -s requirements.txt .venv/basslab-requirements; then
     .venv/bin/python -m pip install -r requirements.txt
     cp requirements.txt .venv/basslab-requirements
 fi
+.venv/bin/python prepare.py
 bash mac/build.sh
 open build/BassLab.app
